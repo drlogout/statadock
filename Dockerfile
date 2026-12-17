@@ -14,11 +14,15 @@ RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
 # nginx from the official nginx.org stable repo (Ubuntu's 1.24 is affected by
 # nginx2root / CVE-2026-123007 et al., fixed in 1.30.7 / 1.31.9).
-# PHP from ppa:ondrej/php. apt upgrade pulls in all pending security fixes
-# of the base image.
+# PHP from packages.sury.org: ppa:ondrej/php (Launchpad) stopped getting builds
+# after 2026-11-20, Ondřej Surý publishes fixes only there now (e.g. the PHP
+# security release of 2026-12-17). apt upgrade pulls in all pending security
+# fixes of the base image.
 RUN apt update --fix-missing && \
-    apt install -y --no-install-recommends ca-certificates curl gnupg software-properties-common && \
-    add-apt-repository -y ppa:ondrej/php && \
+    apt install -y --no-install-recommends ca-certificates curl gnupg && \
+    curl -fsSL -o /tmp/debsuryorg-archive-keyring.deb https://packages.sury.org/debsuryorg-archive-keyring.deb && \
+    dpkg -i /tmp/debsuryorg-archive-keyring.deb && rm /tmp/debsuryorg-archive-keyring.deb && \
+    echo "deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ noble main" > /etc/apt/sources.list.d/php.list && \
     curl -fsSL https://nginx.org/keys/nginx_signing.key | gpg --dearmor -o /usr/share/keyrings/nginx-archive-keyring.gpg && \
     echo "deb [signed-by=/usr/share/keyrings/nginx-archive-keyring.gpg] https://nginx.org/packages/ubuntu noble nginx" > /etc/apt/sources.list.d/nginx.list && \
     printf "Package: *\nPin: origin nginx.org\nPin-Priority: 900\n" > /etc/apt/preferences.d/99nginx && \
